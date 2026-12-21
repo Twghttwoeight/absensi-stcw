@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Absensi Barcode • STCW</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    :root {
+      --bg-page: #FFFDF0;
+      --card: #FFFFFF;
+      --primary: #9E440B;
+      --primary-dark: #7A3206;
+      --accent-green: #4A8B1C;
+      --accent-green-bg: #EAF4E2;
+      --accent-purple: #7B357A;
+      --accent-yellow: #F7F198;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --border: #E8E2C8;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; padding: 0; background: var(--bg-page); color: var(--text); padding-bottom: 76px; }
+    .app { max-width: 460px; margin: 0 auto; min-height: 100vh; background: var(--card); box-shadow: 0 0 24px rgba(0,0,0,0.06); }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; border-bottom: 1px solid var(--border); background: #fff;
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 10px; background: var(--accent-yellow);
+      border: 1.5px solid var(--primary); display: flex; align-items: center; justify-content: center;
+      font-weight: 800; color: var(--primary); font-size: 13px;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; color: var(--primary); }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .sync-pill {
+      font-size: 11px; font-weight: 600; color: var(--accent-green); background: var(--accent-green-bg);
+      padding: 5px 10px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
+    }
+    .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-green); }
+
+    .content { padding: 14px 16px; }
+    .card-box {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: #fff; margin-bottom: 12px;
+    }
+    .summary-card {
+      background: #FFFBE0; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+    }
+    .summary-label { font-size: 12px; color: #4B5563; line-height: 1.4; }
+    .summary-count { font-size: 22px; font-weight: 800; color: var(--primary); }
+
+    .cam-wrap {
+      position: relative; background: #1F2421; border-radius: 16px; overflow: hidden;
+      min-height: 250px; margin-bottom: 12px;
+    }
+    #reader { width: 100%; }
+    .cam-badge {
+      position: absolute; top: 10px; left: 10px; z-index: 10;
+      background: rgba(255,255,255,0.92); color: var(--text); font-size: 11px; font-weight: 600;
+      padding: 5px 10px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
+    }
+    .icon-btn {
+      position: absolute; top: 10px; right: 10px; z-index: 10;
+      width: 34px; height: 34px; border-radius: 50%; border: none; background: rgba(255,255,255,0.92);
+      cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center;
+    }
+
+    input, select {
+      width: 100%; padding: 12px; border: 1.5px solid var(--border); border-radius: 9px;
+      font-size: 15px; margin: 6px 0 10px; outline: none; background: #fff;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+
+    .btn-primary {
+      width: 100%; padding: 13px; border: none; border-radius: 10px;
+      background: var(--primary); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; margin-bottom: 10px;
+    }
+    .btn-primary:active { background: var(--primary-dark); }
+    .btn-outline {
+      width: 100%; padding: 11px; border: 1.5px solid var(--primary); border-radius: 10px;
+      background: #fff; color: var(--primary); font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; padding: 11px; border: none; border-radius: 10px;
+      background: #FEE2E2; color: #B91C1C; font-weight: 700; font-size: 13px; cursor: pointer; margin-top: 10px;
+    }
+
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; }
+    .section-title { font-size: 14px; font-weight: 700; }
+    .status-pill {
+      font-size: 11px; font-weight: 600; color: var(--accent-green); background: var(--accent-green-bg);
+      padding: 3px 9px; border-radius: 999px;
+    }
+    .last-code { font-size: 16px; font-weight: 800; color: var(--primary); }
+    .last-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+
+    .recent-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: #fff;
+    }
+    .recent-name { font-weight: 700; font-size: 14px; color: var(--text); }
+    .recent-code { font-size: 11px; color: var(--muted); }
+    .recent-time { font-size: 12px; font-weight: 600; color: var(--accent-purple); }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 460px;
+      background: #fff; border-top: 1px solid var(--border); display: flex; z-index: 30;
+    }
+    .nav-btn {
+      flex: 1; padding: 11px 8px; border: none; background: transparent; cursor: pointer;
+      font-size: 12px; font-weight: 600; color: var(--muted);
+    }
+    .nav-btn.active { color: var(--primary); background: #FFFBE0; border-top: 2px solid var(--primary); }
+    .hidden { display: none !important; }
+    .msg-err { color: #B91C1C; font-size: 13px; margin-top: 6px; min-height: 18px; text-align: center; }
+  </style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">STCW</div>
+      <div>
+        <div class="brand-title">HadirScan</div>
+        <div class="brand-sub">Werdhi Wira Satya Bhakti</div>
+      </div>
+    </div>
+    <div class="sync-pill"><span class="sync-dot"></span>Sheet Tersinkron</div>
+  </div>
+
+  <!-- 1. LOGIN VIEW -->
+  <div id="loginView" class="content" style="padding-top:32px;">
+    <h2 style="color:var(--primary); text-align:center; margin-bottom:4px;">Login Admin Absensi</h2>
+    <p style="font-size:13px; color:var(--muted); text-align:center; margin-top:0;">Maksimal 3 perangkat login bersamaan</p>
+    <input type="text" id="deviceLabel" placeholder="Label Perangkat (mis: iPhone Pintu Utara)" />
+    <input type="password" id="pinInput" inputmode="numeric" placeholder="Masukkan PIN Admin" />
+    <button class="btn-primary" onclick="doLogin()">Masuk</button>
+    <div id="loginMsg" class="msg-err"></div>
+  </div>
+
+  <!-- 2. SETTING KEGIATAN VIEW -->
+  <div id="setupView" class="content hidden">
+    <h3 style="color:var(--primary); margin-top:4px; margin-bottom:6px;">Pilih / Setting Kegiatan</h3>
+    <p style="font-size:12px; color:var(--muted); margin-top:0;">Tentukan kegiatan terlebih dahulu sebelum memulai scan barcode.</p>
+
+    <div class="card-box">
+      <label style="font-size:12px; font-weight:700;">Pilih dari Daftar Kegiatan (Sheet):</label>
+      <select id="kegiatanDropdown"></select>
+      <button class="btn-primary" onclick="startWithSelectedKegiatan()">Mulai Absensi Kegiatan Ini</button>
+    </div>
+
+    <div class="card-box">
+      <label style="font-size:12px; font-weight:700;">Atau Buat Kegiatan Baru:</label>
+      <input type="text" id="newKegiatanName" placeholder="Contoh: Rapat Koordinasi" />
+      <input type="date" id="newKegiatanDate" />
+      <button class="btn-outline" onclick="createNewKegiatan()">Simpan &amp; Mulai Absensi</button>
+    </div>
+
+    <button class="btn-danger" onclick="doLogout()">Logout / Lepas Slot Perangkat</button>
+  </div>
+
+  <!-- 3. SCAN VIEW -->
+  <div id="scanView" class="content hidden">
+    <div class="summary-card">
+      <div class="summary-label">
+        <strong id="activeKegiatanLabel">-</strong><br>
+        <a href="javascript:void(0)" onclick="openSetupView()" style="color:var(--primary); font-weight:600; text-decoration:none;">Ganti Kegiatan</a>
+      </div>
+      <div class="summary-count" id="totalCount">0</div>
+    </div>
+
+    <div class="cam-wrap">
+      <div class="cam-badge"><span class="sync-dot"></span>Kamera Belakang</div>
+      <button class="icon-btn" title="Senter" onclick="toggleTorch()">🔦</button>
+      <div id="reader"></div>
+    </div>
+
+    <button class="btn-primary" onclick="restartCamera()">Segarkan Kamera</button>
+
+    <div class="section-head">
+      <span class="section-title">Hasil Pindai Terakhir</span>
+      <span class="status-pill" id="lastStatusPill">Siap Scan</span>
+    </div>
+    <div class="card-box">
+      <div class="last-code" id="lastNama">Belum ada pindaian</div>
+      <div style="font-size:12px; color:var(--muted); margin-top:2px;" id="lastBarcode">-</div>
+      <div class="last-meta">
+        <span>Tercatat ke Google Sheets</span>
+        <span id="lastTime">--:--:--</span>
+      </div>
+    </div>
+
+    <div class="card-box">
+      <strong style="font-size:14px;">Input ID Manual</strong>
+      <input type="text" id="manualCode" placeholder="Contoh: PAN-001" />
+      <button class="btn-outline" onclick="submitManual()">Catat Kehadiran Manual</button>
+    </div>
+
+    <div class="section-head">
+      <span class="section-title">3 Pindai Terbaru</span>
+      <a href="javascript:void(0)" onclick="switchTab('rekap')" style="font-size:12px; color:var(--primary); text-decoration:none; font-weight:600;">Lihat semua</a>
+    </div>
+    <div id="recentList"></div>
+
+    <button class="btn-danger" onclick="doLogout()">Logout / Lepas Slot Perangkat</button>
+  </div>
+
+  <!-- 4. REKAP VIEW -->
+  <div id="rekapView" class="content hidden">
+    <div class="summary-card">
+      <div class="summary-label"><strong id="rekapKegiatanLabel">Kegiatan</strong><br>Total hadir tercatat</div>
+      <div class="summary-count" id="totalCountRekap">0</div>
+    </div>
+    <button class="btn-outline" style="margin-bottom:12px;" onclick="loadSummary()">Muat Ulang Data</button>
+    <div id="fullRekapList"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div id="bottomNav" class="bottom-nav hidden">
+  <button class="nav-btn active" id="navScan" onclick="switchTab('scan')">Pindai Barcode</button>
+  <button class="nav-btn" id="navRekap" onclick="switchTab('rekap')">Rekap Hadir</button>
+</div>
+
+<script>
+  // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT ANDA
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzpR_FvVTrj6gQm-MtBTJ-LjlLYV_AyWOG9gRic9mCBWXBeX2UoxRRxifb3JREtbWFe/exec";
+
+  let token = localStorage.getItem('stcw_absen_token') || '';
+  let activeKegiatan = localStorage.getItem('stcw_active_kegiatan') || '';
+  let html5Qr = null;
+  let isProcessing = false;
+  let torchOn = false;
+
+  async function apiCall(payload) {
+    const res = await fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  // Cek sesi saat halaman dibuka
+  if (token) {
+    if (activeKegiatan) {
+      enterScanView(activeKegiatan);
+    } else {
+      openSetupView();
+    }
+  }
+
+  async function doLogin() {
+    const pin = document.getElementById('pinInput').value.trim();
+    const label = document.getElementById('deviceLabel').value.trim() || 'iPhone Admin';
+    document.getElementById('loginMsg').innerText = 'Memeriksa slot login...';
+    try {
+      const data = await apiCall({ action: 'login', pin, deviceLabel: label });
+      if (data.ok) {
+        token = data.token;
+        localStorage.setItem('stcw_absen_token', token);
+        openSetupView();
+      } else {
+        document.getElementById('loginMsg').innerText = data.message;
+      }
+    } catch (e) {
+      document.getElementById('loginMsg').innerText = 'Gagal terhubung ke Google Sheets.';
+    }
+  }
+
+  async function openSetupView() {
+    stopCamera();
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('scanView').classList.add('hidden');
+    document.getElementById('rekapView').classList.add('hidden');
+    document.getElementById('bottomNav').classList.add('hidden');
+    document.getElementById('setupView').classList.remove('hidden');
+
+    const dd = document.getElementById('kegiatanDropdown');
+    dd.innerHTML = '<option value="">Memuat daftar kegiatan...</option>';
+    try {
+      const res = await apiCall({ action: 'getKegiatan', token });
+      if (!res.ok) {
+        if (res.expired) forceLogout();
+        return;
+      }
+      if (res.list.length === 0) {
+        dd.innerHTML = '<option value="">Belum ada kegiatan. Buat baru di bawah.</option>';
+      } else {
+        dd.innerHTML = res.list.map(k => `<option value="${k.nama}">${k.nama}${k.tanggal ? ' ('+k.tanggal+')' : ''}</option>`).join('');
+      }
+    } catch (e) {
+      dd.innerHTML = '<option value="">Gagal memuat kegiatan</option>';
+    }
+  }
+
+  function startWithSelectedKegiatan() {
+    const val = document.getElementById('kegiatanDropdown').value;
+    if (!val) { alert('Pilih atau buat kegiatan terlebih dahulu.'); return; }
+    enterScanView(val);
+  }
+
+  async function createNewKegiatan() {
+    const nama = document.getElementById('newKegiatanName').value.trim();
+    const tgl = document.getElementById('newKegiatanDate').value;
+    if (!nama) { alert('Isi nama kegiatan terlebih dahulu.'); return; }
+    try {
+      const res = await apiCall({ action: 'addKegiatan', token, namaKegiatan: nama, tanggal: tgl });
+      if (res.ok) {
+        document.getElementById('newKegiatanName').value = '';
+        enterScanView(res.nama);
+      } else {
+        alert(res.message);
+        if (res.expired) forceLogout();
+      }
+    } catch (e) {
+      alert('Gagal menyimpan kegiatan baru.');
+    }
+  }
+
+  function enterScanView(kegiatanName) {
+    activeKegiatan = kegiatanName;
+    localStorage.setItem('stcw_active_kegiatan', activeKegiatan);
+    document.getElementById('activeKegiatanLabel').innerText = activeKegiatan;
+    document.getElementById('rekapKegiatanLabel').innerText = activeKegiatan;
+
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('setupView').classList.add('hidden');
+    document.getElementById('rekapView').classList.add('hidden');
+    document.getElementById('scanView').classList.remove('hidden');
+    document.getElementById('bottomNav').classList.remove('hidden');
+    document.getElementById('navScan').classList.add('active');
+    document.getElementById('navRekap').classList.remove('active');
+
+    startCamera();
+    loadSummary();
+  }
+
+  function startCamera() {
+    if (!html5Qr) html5Qr = new Html5Qrcode("reader");
+    if (html5Qr.isScanning) return;
+    html5Qr.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 240, height: 150 } },
+      onScanSuccess
+    ).catch(() => {
+      document.getElementById('lastStatusPill').innerText = 'Kamera Error';
+    });
+  }
+
+  function stopCamera() {
+    if (html5Qr && html5Qr.isScanning) {
+      html5Qr.stop().catch(() => {});
+    }
+  }
+
+  function restartCamera() {
+    if (html5Qr && html5Qr.isScanning) {
+      html5Qr.stop().then(() => startCamera());
+    } else {
+      startCamera();
+    }
+  }
+
+  async function toggleTorch() {
+    if (!html5Qr || !html5Qr.isScanning) return;
+    try {
+      torchOn = !torchOn;
+      await html5Qr.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+    } catch (e) {
+      alert('Senter tidak didukung di browser ini.');
+    }
+  }
+
+  async function onScanSuccess(decodedText) {
+    if (isProcessing) return;
+    await sendBarcode(decodedText);
+  }
+
+  async function submitManual() {
+    const code = document.getElementById('manualCode').value.trim();
+    if (!code) return;
+    await sendBarcode(code);
+    document.getElementById('manualCode').value = '';
+  }
+
+  async function sendBarcode(barcode) {
+    isProcessing = true;
+    document.getElementById('lastStatusPill').innerText = 'Menyimpan...';
+    try {
+      const res = await apiCall({ action: 'scan', token, barcode, kegiatan: activeKegiatan });
+      if (res.ok) {
+        document.getElementById('lastStatusPill').innerText = '• Hadir';
+        document.getElementById('lastNama').innerText = res.nama;
+        document.getElementById('lastBarcode').innerText = res.barcode + ' • ' + res.kegiatan;
+        document.getElementById('lastTime').innerText = res.time;
+        loadSummary();
+      } else {
+        document.getElementById('lastStatusPill').innerText = 'Gagal';
+        alert(res.message);
+        if (res.expired) forceLogout();
+      }
+    } catch (e) {
+      alert('Koneksi bermasalah saat menyimpan.');
+    }
+    setTimeout(() => { isProcessing = false; }, 1200);
+  }
+
+  async function loadSummary() {
+    try {
+      const res = await apiCall({ action: 'summary', token, kegiatan: activeKegiatan });
+      if (!res.ok) {
+        if (res.expired) forceLogout();
+        return;
+      }
+      document.getElementById('totalCount').innerText = res.total;
+      document.getElementById('totalCountRekap').innerText = res.total;
+
+      const renderItems = (arr) => arr.map(item => `
+        <div class="recent-item">
+          <div>
+            <div class="recent-name">${item.nama}</div>
+            <div class="recent-code">${item.barcode}</div>
+          </div>
+          <div class="recent-time">${item.time}</div>
+        </div>
+      `).join('') || '<div style="font-size:12px; color:#888;">Belum ada data pada kegiatan ini.</div>';
+
+      document.getElementById('recentList').innerHTML = renderItems(res.recent.slice(0, 3));
+      document.getElementById('fullRekapList').innerHTML = renderItems(res.recent);
+    } catch (e) {}
+  }
+
+  function switchTab(tab) {
+    document.getElementById('scanView').classList.toggle('hidden', tab !== 'scan');
+    document.getElementById('rekapView').classList.toggle('hidden', tab !== 'rekap');
+    document.getElementById('navScan').classList.toggle('active', tab === 'scan');
+    document.getElementById('navRekap').classList.toggle('active', tab === 'rekap');
+    if (tab === 'rekap') loadSummary();
+  }
+
+  async function doLogout() {
+    try { await apiCall({ action: 'logout', token }); } catch (e) {}
+    forceLogout();
+  }
+
+  function forceLogout() {
+    token = '';
+    activeKegiatan = '';
+    localStorage.removeItem('stcw_absen_token');
+    localStorage.removeItem('stcw_active_kegiatan');
+    stopCamera();
+    document.getElementById('setupView').classList.add('hidden');
+    document.getElementById('scanView').classList.add('hidden');
+    document.getElementById('rekapView').classList.add('hidden');
+    document.getElementById('bottomNav').classList.add('hidden');
+    document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('loginMsg').innerText = '';
+    document.getElementById('pinInput').value = '';
+  }
+</script>
+</body>
+</html>
